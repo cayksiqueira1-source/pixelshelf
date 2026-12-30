@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PixelShelf</title>
+  <meta name="description" content="Sua estante virtual pessoal: guarde as capas dos livros que você leu, está lendo e quer ler.">
+  <meta name="theme-color" content="#FFF3DD">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='1' y='3' width='4' height='11' fill='%233B2A20'/%3E%3Crect x='2' y='4' width='2' height='9' fill='%23F4A6B8'/%3E%3Crect x='6' y='1' width='4' height='13' fill='%233B2A20'/%3E%3Crect x='7' y='2' width='2' height='11' fill='%239CC97A'/%3E%3Crect x='11' y='5' width='4' height='9' fill='%233B2A20'/%3E%3Crect x='12' y='6' width='2' height='7' fill='%239FCBEA'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // aplica o tema salvo antes de desenhar a página (evita piscar o tema errado)
+    try { document.documentElement.dataset.theme = localStorage.getItem('pixelshelf-theme') || 'farm'; } catch {}
+  </script>
+</head>
+<body>
+
+  <!-- Ícones em pixel (grade 16x16), usados com <use href="#i-..."> -->
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-plus" viewBox="0 0 16 16"><path d="M7 3h2v4h4v2H9v4H7V9H3V7h4z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4 2h5v1h1v1h1v5h-1v1H9v1H4v-1H3V9H2V4h1V3h1zM4 4v5h5V4zM10 10h2v1h1v1h1v2h-2v-1h-1v-1h-1z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 16 16"><path d="M3 3h2v1h1v1h1v1h2V5h1V4h1V3h2v2h-1v1h-1v1h-1v2h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1H7v1H6v1H5v1H3v-2h1v-1h1v-1h1V7H5V6H4V5H3z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 16 16"><path d="M10 2h2v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v1H2v-4h1v-1h1v-1h1v-1h1v-1h1v-1h1v-1h1v-1h1z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M6 1h4v2h4v2H2V3h4zM3 6h10v9H3zM5 8v5h2V8zm4 0v5h2V8z"/></symbol>
+    <symbol id="i-image" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 2h14v12H1zM3 4v8h10V4z"/><path d="M5 5h2v2H5zM3 11h1v-1h1V9h1V8h1v1h1v1h1V9h1V8h1v1h1v1h1v2H3z"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 16 16"><path d="M7 1h2v1h1v1h1v1h1v2H9v5H7V6H4V4h1V3h1V2h1zM1 11h2v2h10v-2h2v4H1z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path d="M12 4h2v2h-1v1h-1v1h-1v1h-1v1H9v1H8v1H6v-1H5V9H4V8H3V7h2v1h1v1h1v1h1V9h1V8h1V7h1V6h1z"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M5 1h6v1h2v2h1v8h-1v2h-2v1H5v-1H3v-2H2V4h1V2h2zM7 4v5h2V4zm0 6v2h2v-2z"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 16 16"><path d="M12 1h2v1h1v2h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H7V9H6V7h1V6h1V5h1V4h1V3h1V2h1zM3 10h3v1h1v2H6v1H5v1H1v-2h1v-2h1z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 16 16"><path d="M6 2h4v1h1v4h-1v1H6V7H5V3h1zM4 9h8v1h1v1h1v3H2v-3h1v-1h1z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 16 16"><path d="M7 1h2v1h1v1h1v1h1v2H9v5H7V6H4V4h1V3h1V2h1zM2 7h3v2H4v4h8V9h-1V7h3v8H2z"/></symbol>
+    <symbol id="i-ribbon" viewBox="0 0 10 14"><path d="M0 0h10v14H9v-1H8v-1H7v-1H6v-1H4v1H3v1H2v1H1v1H0z"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#estante">Pular para a estante</a>
+
+  <header class="topbar">
+    <a class="brand" href="#">
+      <span class="brand__mark" data-sprite="logo"></span>
+      <span class="brand__name">PixelShelf</span>
+      <span class="brand__by">by Kyac</span>
+    </a>
+    <div class="topbar__actions">
+      <button class="profile-chip" type="button" data-action="open-customize" aria-label="Abrir perfil">
+        <span class="avatar avatar--sm" data-avatar>
+          <img alt="" hidden>
+          <svg aria-hidden="true"><use href="#i-user"/></svg>
+        </span>
+        <span class="profile-chip__name" data-profile-name>Seu perfil</span>
+      </button>
+      <button class="btn btn--secondary btn--small" type="button" data-action="open-customize">
+        <svg class="icon" aria-hidden="true"><use href="#i-brush"/></svg>
+        <span class="btn__label-wide">Personalizar</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="page">
+
+    <!-- Capa, foto e boas-vindas -->
+    <section class="welcome" aria-labelledby="welcome-title" data-welcome>
+      <div class="welcome__cover" aria-hidden="true">
+        <div class="scene only-farm">
+          <span class="cloud cloud--1" data-sprite="cloud"></span>
+          <span class="cloud cloud--2" data-sprite="cloud"></span>
+          <span class="cloud cloud--3" data-sprite="cloud"></span>
+          <img class="scene__item tree-tall" src="assets/sprites/tree-tall.png" alt="">
+          <img class="scene__item tree-apple" src="assets/sprites/tree-apple.png" alt="">
+          <img class="scene__item bush-berry" src="assets/sprites/bush-berry.png" alt="">
+          <img class="scene__item flower-pink" src="assets/sprites/flower-pink.png" alt="">
+          <img class="scene__item flower-yellow" src="assets/sprites/flower-yellow.png" alt="">
+          <img class="scene__item flower-blue" src="assets/sprites/flower-blue.png" alt="">
+          <img class="scene__item fence fence--1" src="assets/sprites/fence.png" alt="">
+          <img class="scene__item fence fence--2" src="assets/sprites/fence.png" alt="">
+          <span class="scene__item cow"></span>
+          <span class="scene__item chicken"></span>
+          <img class="scene__item mushroom" src="assets/sprites/mushroom.png" alt="">
+          <img class="scene__item sunflower" src="assets/sprites/sunflower.png" alt="">
+          <img class="scene__item tree" src="assets/sprites/tree.png" alt="">
+          <img class="scene__item bush" src="assets/sprites/bush.png" alt="">
+        </div>
+        <div class="scene scene--dungeon only-dungeon">
+          <img class="scene__item banner-red" src="assets/sprites/dungeon/wall-banner-red.png" alt="">
+          <img class="scene__item banner-blue" src="assets/sprites/dungeon/wall-banner-blue.png" alt="">
+          <img class="scene__item fountain-top" src="assets/sprites/dungeon/wall-fountain-top-1.png" alt="">
+          <span class="scene__item fountain-mid"></span>
+          <span class="scene__item fountain-basin"></span>
+          <img class="scene__item banner-green" src="assets/sprites/dungeon/wall-banner-green.png" alt="">
+          <img class="scene__item banner-yellow" src="assets/sprites/dungeon/wall-banner-yellow.png" alt="">
+          <img class="scene__item column" src="assets/sprites/dungeon/column.png" alt="">
+          <img class="scene__item skull" src="assets/sprites/dungeon/skull.png" alt="">
+          <img class="scene__item flask-red" src="assets/sprites/dungeon/flask-red.png" alt="">
+          <span class="scene__item hero knight"></span>
+          <span class="scene__item hero wizard"></span>
+          <span class="scene__item hero elf"></span>
+          <span class="scene__item d-chest"></span>
+          <img class="scene__item crate" src="assets/sprites/dungeon/crate.png" alt="">
+        </div>
+      </div>
+      <div class="welcome__content">
+        <button class="welcome__avatar avatar avatar--lg" type="button" data-avatar data-action="open-customize" aria-label="Alterar foto de perfil">
+          <img alt="" hidden>
+          <svg aria-hidden="true"><use href="#i-user"/></svg>
+        </button>
+        <h1 id="welcome-title" class="welcome__title" data-greeting>Boas-vindas à sua biblioteca</h1>
+        <p class="welcome__message" data-welcome-message>Abrindo sua estante…</p>
+        <div class="xp">
+          <span class="xp__label">Progresso da estante</span>
+          <span class="xp__bar" data-xp-bar></span>
+          <span class="xp__text" data-xp-text></span>
+        </div>
+        <figure class="quote">
+          <blockquote data-quote-text></blockquote>
+          <figcaption data-quote-author></figcaption>
+          <button class="icon-btn quote__edit" type="button" data-action="edit-quote" aria-label="Editar frase">
+            <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>
+          </button>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Números da biblioteca (clicar filtra a estante) -->
+    <nav class="stats" aria-label="Resumo da biblioteca">
+      <button class="stat" type="button" data-stat="all" aria-pressed="true">
+        <span class="stat__label">Na estante</span>
+        <span class="stat__value" data-count="all">0</span>
+      </button>
+      <button class="stat stat--read" type="button" data-stat="read" aria-pressed="false">
+        <span class="stat__label"><svg class="ribbon ribbon--read" aria-hidden="true"><use href="#i-ribbon"/></svg>Lidos</span>
+        <span class="stat__value" data-count="read">0</span>
+      </button>
+      <button class="stat stat--reading" type="button" data-stat="reading" aria-pressed="false">
+        <span class="stat__label"><svg class="ribbon ribbon--reading" aria-hidden="true"><use href="#i-ribbon"/></svg>Lendo</span>
+        <span class="stat__value" data-count="reading">0</span>
+      </button>
+      <button class="stat stat--want" type="button" data-stat="want" aria-pressed="false">
+        <span class="stat__label"><svg class="ribbon ribbon--want" aria-hidden="true"><use href="#i-ribbon"/></svg>Quero ler</span>
+        <span class="stat__value" data-count="want">0</span>
+      </button>
+    </nav>
+
+    <!-- Estante -->
+    <section class="library" id="estante" aria-labelledby="library-title">
+      <div class="library__head">
+        <div>
+          <h2 id="library-title" class="library__title" data-nameplate>Minha estante</h2>
+          <p class="library__summary" data-summary aria-live="polite"></p>
+        </div>
+        <div class="library__actions">
+          <button class="btn btn--secondary" type="button" data-action="share-shelf">
+            <svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>
+            Compartilhar estante
+          </button>
+          <button class="btn btn--primary" type="button" data-action="add-book">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+            Adicionar livro
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar" role="search">
+        <label class="search">
+          <span class="visually-hidden">Pesquisar por livro ou autor</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" placeholder="Pesquisar por livro ou autor" autocomplete="off" data-filter="query">
+        </label>
+
+        <div class="segmented" role="radiogroup" aria-label="Filtrar por status">
+          <label><input type="radio" name="status-filter" value="all" checked><span>Todos</span></label>
+          <label><input type="radio" name="status-filter" value="read"><span>Lidos</span></label>
+          <label><input type="radio" name="status-filter" value="reading"><span>Lendo</span></label>
+          <label><input type="radio" name="status-filter" value="want"><span>Quero ler</span></label>
+        </div>
+
+        <div class="toolbar__selects">
+          <label class="select">
+            <span class="visually-hidden">Filtrar por gênero</span>
+            <select data-filter="genre">
+              <option value="">Todos os gêneros</option>
+            </select>
+          </label>
+          <label class="select">
+            <span class="visually-hidden">Ordenar livros</span>
+            <select data-filter="sort">
+              <option value="recent">Mais recentes</option>
+              <option value="title">Título (A–Z)</option>
+              <option value="author">Autor (A–Z)</option>
+              <option value="rating">Maior nota</option>
+              <option value="manual">Minha ordem</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="bookcase">
+        <div class="bookcase__top" aria-hidden="true">
+          <img class="deco sunflower-pot only-farm" src="assets/sprites/sunflower-pot.png" alt="">
+          <img class="deco plant-pot only-farm" src="assets/sprites/plant-pot.png" alt="">
+          <span class="deco chick only-farm"></span>
+          <img class="deco clock only-farm" src="assets/sprites/clock.png" alt="">
+          <img class="deco lamp only-farm" src="assets/sprites/lamp.png" alt="">
+          <img class="deco flask only-dungeon" src="assets/sprites/dungeon/flask-big-red.png" alt="">
+          <img class="deco flask only-dungeon" src="assets/sprites/dungeon/flask-big-blue.png" alt="">
+          <span class="deco zombie only-dungeon"></span>
+          <img class="deco d-skull only-dungeon" src="assets/sprites/dungeon/skull.png" alt="">
+          <img class="deco flask only-dungeon" src="assets/sprites/dungeon/flask-big-green.png" alt="">
+        </div>
+        <div class="bookcase__message" data-shelf-message hidden></div>
+        <div class="bookcase__shelves" data-shelves aria-busy="true"></div>
+        <div class="bookcase__foot">
+          <p class="drag-hint">Dica: arraste os livros pra mudar a ordem</p>
+          <ul class="legend" aria-label="Legenda das fitas">
+            <li><svg class="ribbon ribbon--read" aria-hidden="true"><use href="#i-ribbon"/></svg>Lido</li>
+            <li><svg class="ribbon ribbon--reading" aria-hidden="true"><use href="#i-ribbon"/></svg>Lendo</li>
+            <li><svg class="ribbon ribbon--want" aria-hidden="true"><use href="#i-ribbon"/></svg>Quero ler</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p class="footer__quote">“Ler é sonhar pela mão de outrem.” <span>— Fernando Pessoa</span></p>
+    <p class="footer__note">Seus livros e imagens ficam salvos apenas neste navegador. PixelShelf é um projeto Kyac.</p>
+    <p class="footer__note">Sprites: Sprout Lands, por <a href="https://cupnooble.itch.io/sprout-lands-asset-pack" target="_blank" rel="noopener">Cup Nooble</a> · DungeonTileset II, por <a href="https://0x72.itch.io/dungeontileset-ii" target="_blank" rel="noopener">0x72</a>.</p>
+  </footer>
+
+  <!-- Modal: detalhes do livro -->
+  <dialog class="sheet sheet--detail" data-dialog="detail" aria-labelledby="detail-title">
+    <div class="window-bar sheet__close">
+      <span>ficha do livro</span>
+      <button class="icon-btn" type="button" data-close aria-label="Fechar">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <div class="detail">
+      <div class="detail__cover-wrap">
+        <div class="detail__cover book-face" data-detail-cover></div>
+      </div>
+      <div class="detail__body">
+        <p class="detail__genre" data-detail-genre></p>
+        <h2 id="detail-title" class="detail__title" data-detail-title></h2>
+        <p class="detail__author" data-detail-author></p>
+
+        <div class="detail__rating" data-detail-rating></div>
+
+        <fieldset class="detail__status">
+          <legend>Status de leitura</legend>
+          <div class="segmented" data-detail-status>
+            <label><input type="radio" name="detail-status" value="read"><span>Lido</span></label>
+            <label><input type="radio" name="detail-status" value="reading"><span>Lendo</span></label>
+            <label><input type="radio" name="detail-status" value="want"><span>Quero ler</span></label>
+          </div>
+        </fieldset>
+
+        <div class="detail__notes" data-detail-notes></div>
+        <p class="detail__meta" data-detail-meta></p>
+
+        <div class="detail__actions">
+          <button class="btn btn--secondary" type="button" data-action="edit-book">
+            <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>Editar
+          </button>
+          <button class="btn btn--secondary" type="button" data-action="share-book">
+            <svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Compartilhar
+          </button>
+          <button class="btn btn--danger-ghost" type="button" data-action="delete-book">
+            <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Excluir
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: adicionar / editar -->
+  <dialog class="sheet sheet--form" data-dialog="book-form" aria-labelledby="form-title">
+    <form class="book-form" data-book-form novalidate>
+      <header class="sheet__head">
+        <h2 id="form-title" class="sheet__title" data-form-title>Adicionar livro</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Fechar">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </header>
+
+      <div class="book-form__grid">
+        <div class="cover-field">
+          <span class="field__label" id="cover-label">Capa do livro</span>
+          <label class="dropzone" data-dropzone>
+            <input class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" data-cover-input aria-labelledby="cover-label">
+            <img class="dropzone__preview" alt="Pré-visualização da capa" data-cover-preview hidden>
+            <span class="dropzone__empty" data-cover-empty>
+              <svg class="icon icon--lg" aria-hidden="true"><use href="#i-image"/></svg>
+              <strong>Enviar foto da capa</strong>
+              <span>ou arraste a imagem para cá</span>
+            </span>
+          </label>
+          <div class="cover-field__actions">
+            <button class="btn btn--small btn--secondary" type="button" data-action="pick-cover">
+              <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-cover-pick-label>Escolher imagem</span>
+            </button>
+            <button class="btn btn--small btn--ghost" type="button" data-action="remove-cover" hidden>Remover</button>
+          </div>
+          <p class="field__hint">JPG, PNG ou WebP. Sem foto, o livro aparece com uma capa simples.</p>
+        </div>
+
+        <div class="book-form__fields">
+          <div class="field">
+            <label class="field__label" for="f-title">Nome do livro <span class="req" aria-hidden="true">*</span></label>
+            <input id="f-title" name="title" type="text" required maxlength="150" autocomplete="off">
+            <p class="field__error" data-error-for="title" hidden></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="f-author">Autor <span class="req" aria-hidden="true">*</span></label>
+            <input id="f-author" name="author" type="text" required maxlength="120" autocomplete="off">
+            <p class="field__error" data-error-for="author" hidden></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="f-genre">Gênero</label>
+            <input id="f-genre" name="genre" type="text" maxlength="60" autocomplete="off" list="genre-list" placeholder="Ex.: Romance, Fantasia, Poesia">
+            <datalist id="genre-list" data-genre-list></datalist>
+          </div>
+
+          <fieldset class="field">
+            <legend class="field__label">Status</legend>
+            <div class="segmented segmented--full">
+              <label><input type="radio" name="status" value="read"><span>Lido</span></label>
+              <label><input type="radio" name="status" value="reading"><span>Lendo</span></label>
+              <label><input type="radio" name="status" value="want" checked><span>Quero ler</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend class="field__label">Sua nota</legend>
+            <div class="stars-input" data-stars-input>
+              <input type="radio" name="rating" value="0" id="r0" class="visually-hidden" checked>
+              <label for="r0" class="visually-hidden">Sem nota</label>
+              <input type="radio" name="rating" value="1" id="r1" class="visually-hidden"><label for="r1" title="1 estrela"><span class="star" data-sprite="star"></span><span class="visually-hidden">1 estrela</span></label>
+              <input type="radio" name="rating" value="2" id="r2" class="visually-hidden"><label for="r2" title="2 estrelas"><span class="star" data-sprite="star"></span><span class="visually-hidden">2 estrelas</span></label>
+              <input type="radio" name="rating" value="3" id="r3" class="visually-hidden"><label for="r3" title="3 estrelas"><span class="star" data-sprite="star"></span><span class="visually-hidden">3 estrelas</span></label>
+              <input type="radio" name="rating" value="4" id="r4" class="visually-hidden"><label for="r4" title="4 estrelas"><span class="star" data-sprite="star"></span><span class="visually-hidden">4 estrelas</span></label>
+              <input type="radio" name="rating" value="5" id="r5" class="visually-hidden"><label for="r5" title="5 estrelas"><span class="star" data-sprite="star"></span><span class="visually-hidden">5 estrelas</span></label>
+              <span class="stars-input__text" data-stars-text aria-hidden="true">Sem nota</span>
+              <button class="btn btn--small btn--ghost" type="button" data-action="clear-rating" hidden>Limpar</button>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label class="field__label" for="f-notes">Comentário pessoal</label>
+            <textarea id="f-notes" name="notes" rows="4" maxlength="1000" placeholder="O que você achou? Uma frase que ficou com você?"></textarea>
+            <p class="field__hint field__hint--right"><span data-notes-count>0</span>/1000</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="sheet__foot">
+        <button class="btn btn--ghost" type="button" data-close>Cancelar</button>
+        <button class="btn btn--primary" type="submit" data-submit>
+          <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-submit-label>Colocar na estante</span>
+        </button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: personalizar -->
+  <dialog class="sheet sheet--customize" data-dialog="customize" aria-labelledby="customize-title">
+    <form class="customize" data-customize-form novalidate>
+      <header class="sheet__head">
+        <h2 id="customize-title" class="sheet__title">Personalizar biblioteca</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Fechar">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </header>
+
+      <div class="customize__body">
+        <div class="customize__row">
+          <span class="avatar avatar--md" data-custom-avatar>
+            <img alt="Foto de perfil" hidden>
+            <svg aria-hidden="true"><use href="#i-user"/></svg>
+          </span>
+          <div class="customize__controls">
+            <span class="field__label">Foto de perfil</span>
+            <div class="customize__buttons">
+              <label class="btn btn--small btn--secondary file-btn">
+                <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Enviar foto
+                <input class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" data-avatar-input>
+              </label>
+              <button class="btn btn--small btn--ghost" type="button" data-action="remove-avatar" hidden>Remover</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="c-name">Seu nome ou apelido</label>
+          <input id="c-name" name="name" type="text" maxlength="40" autocomplete="nickname" placeholder="Como você quer ser chamado?">
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="c-quote">Sua frase favorita</label>
+          <textarea id="c-quote" name="quote" rows="2" maxlength="200" placeholder="Em branco, aparece uma frase diferente por dia"></textarea>
+        </div>
+        <div class="field">
+          <label class="field__label" for="c-quote-author">Autor da frase</label>
+          <input id="c-quote-author" name="quoteAuthor" type="text" maxlength="60" placeholder="Ex.: Clarice Lispector">
+        </div>
+
+        <fieldset class="field">
+          <legend class="field__label">Tema</legend>
+          <div class="theme-picker">
+            <label class="theme-option">
+              <input type="radio" name="theme" value="farm">
+              <span class="theme-option__card theme-option__card--farm">
+                <img src="assets/sprites/sunflower-pot.png" alt="">Fazendinha
+              </span>
+            </label>
+            <label class="theme-option">
+              <input type="radio" name="theme" value="dungeon">
+              <span class="theme-option__card theme-option__card--dungeon">
+                <img src="assets/sprites/dungeon/flask-big-red.png" alt="">Masmorra
+              </span>
+            </label>
+          </div>
+        </fieldset>
+      </div>
+
+      <footer class="sheet__foot">
+        <button class="btn btn--ghost" type="button" data-close>Cancelar</button>
+        <button class="btn btn--primary" type="submit" data-customize-submit>
+          <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Salvar
+        </button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: compartilhar no story -->
+  <dialog class="sheet sheet--share" data-dialog="share" aria-labelledby="share-title">
+    <header class="sheet__head">
+      <h2 id="share-title" class="sheet__title">Compartilhar no story</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Fechar">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </header>
+    <div class="share">
+      <div class="share__preview">
+        <p class="share__loading" data-share-loading>Desenhando sua imagem…</p>
+        <img alt="Prévia da imagem para o story" data-share-preview hidden>
+      </div>
+      <div class="share__side">
+        <p>A imagem já sai no tamanho do story (1080×1920).</p>
+        <p data-share-tip></p>
+        <div class="share__buttons">
+          <button class="btn btn--primary" type="button" data-action="share-native" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Compartilhar
+          </button>
+          <button class="btn btn--secondary" type="button" data-action="share-download">
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Baixar imagem
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: confirmar exclusão -->
+  <dialog class="sheet sheet--confirm" data-dialog="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <div class="confirm">
+      <h2 id="confirm-title" class="sheet__title">Tirar da estante?</h2>
+      <p id="confirm-text" class="confirm__text" data-confirm-text></p>
+      <div class="confirm__actions">
+        <button class="btn btn--ghost" type="button" data-close>Cancelar</button>
+        <button class="btn btn--danger" type="button" data-action="confirm-delete">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Excluir livro
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Mensagens de sucesso e erro -->
+  <div class="toasts" data-toasts aria-live="polite" aria-atomic="false"></div>
+
+  <!-- storage.js primeiro: o script.js usa o objeto Library dele -->
+  <script src="storage.js"></script>
+  <script src="share.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
